@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__SCRIPT_ID__' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>缄印 · 离线文件交接</title>
+<style>__STYLE__</style>
+</head>
+<body>
+__SYMBOLS__
+<div id="root"><div class="starting">正在打开本机工作区…</div></div>
+<dialog id="box" aria-labelledby="dialogTitle"></dialog>
+<div id="notice" role="status" aria-live="polite"></div>
+<div id="working" aria-live="polite"></div>
+<input hidden type="file" id="picker">
+<script>__SCRIPT__</script>
+</body>
+</html>

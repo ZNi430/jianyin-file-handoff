@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute">
+<defs>
+<symbol id="logo" viewBox="0 0 42 42">
+<rect x="1" y="1" width="40" height="40" rx="12" fill="currentColor"/>
+<path fill="white" d="M7 14h28L21 24 7 14Zm0 4v12h28V18L21 28Z"/>
+<path fill="#92ceff" d="M8 11l13-5 13 5z"/>
+</symbol>
+</defs></svg>
