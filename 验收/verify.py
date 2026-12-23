@@ -162,18 +162,18 @@ def verify_contact(p,card):
     shot(p,'contacts')
     tap(p,'nav','all')
 
-def send(p,file,usb):
+def send(p,file,exchange):
     tap(p,'new')
     pick(p,'pickFile',file)
     tap(p,'seal')
-    result=take(p,'export',usb)
+    result=take(p,'export',exchange)
     tap(p,'close')
     return result
 
-def sign(p,usb):
+def sign(p,exchange):
     tap(p,'accept')
     tap(p,'acceptYes')
-    return take(p,'getAck',usb)
+    return take(p,'getAck',exchange)
 
 def restore_file(p,f,pwd):
     if not p.locator('[data-a="pickBackup"]').count():
@@ -196,31 +196,31 @@ def deny(p,file,label,detail):
     tap(p,'close')
 
 def run(pw,base):
-    adir,bdir,cdir,usb=[base/i for i in ('甲','乙','独立恢复','交换目录')]
-    usb.mkdir()
+    adir,bdir,cdir,exchange=[base/i for i in ('甲','乙','独立恢复','交换目录')]
+    exchange.mkdir()
     a=device(pw,adir)
     b=device(pw,bdir,args.edge)
     print('甲机',a.context.browser.version,'乙机',b.context.browser.version)
     check(not a.evaluate('navigator.onLine') and not b.evaluate('navigator.onLine') and
           a.url!=b.url and a.evaluate('vector()') and b.evaluate('vector()'),
-          '两个离线浏览器进程各自打开本地 HTML 副本，原 SM4 加解密标准向量一致')
+          '两个独立浏览器进程各自打开 HTML 副本，原 SM4 加解密标准向量一致')
     ap,bp=secrets.token_hex(16),secrets.token_hex(16)
-    keya,ca=create(a,'周晓晴',ap,usb,adir)
-    keyb,cb=create(b,'林清远',bp,usb,bdir)
-    check(ca.read_bytes()!=cb.read_bytes() and set(usb.iterdir())=={ca,cb} and
+    keya,ca=create(a,'周晓晴',ap,exchange,adir)
+    keyb,cb=create(b,'林清远',bp,exchange,bdir)
+    check(ca.read_bytes()!=cb.read_bytes() and set(exchange.iterdir())=={ca,cb} and
           all(len(json.loads(x.read_bytes()))==4 for x in [ca,cb]),'两端各自生成身份，仅复制公钥名片到交换目录')
     ka,kb=unwrap(keya.read_bytes(),ap,ca.read_bytes()),unwrap(keyb.read_bytes(),bp,cb.read_bytes())
     verify_contact(a,cb)
     file=adir/NAME
     original=secrets.token_bytes(MIB+17)
     file.write_bytes(original)
-    f1=send(a,file,usb)
-    f2=send(a,file,usb)
+    f1=send(a,file,exchange)
+    f2=send(a,file,exchange)
     check(f1!=f2 and f1.read_bytes()!=f2.read_bytes() and NAME.encode() not in f1.read_bytes() and
           original[:100] not in f1.read_bytes(),'同一文件独立密封两次，信封与编号不同，未出现明文文件名或首段内容')
     deny(b,f1,'发件人未确认','乙机未核对发件人名片前拒收')
     verify_contact(b,ca)
-    deny(b,altered(f1,usb,390),'发件签名无效','副本内容变化被验签拦截，未提供保存原件入口')
+    deny(b,altered(f1,exchange,390),'发件签名无效','副本内容变化被验签拦截，未提供保存原件入口')
     tap(b,'nav','refused')
     shot(b,'rejected')
     check(b.locator('tbody tr').count()==2,'两次拒收有独立记录')
@@ -245,7 +245,7 @@ def run(pw,base):
     tap(b,'nav','inbox')
     check(NAME in text(b,'#list'),'乙机进程重启后可解锁并继续签收')
     tap(b,'detail')
-    ack=sign(b,usb)
+    ack=sign(b,exchange)
     shot(b,'signed')
     ack2=take(b,'getAck',bdir)
     check(ack.suffix=='.jyr' and ack.read_bytes()==ack2.read_bytes(),'回执丢失时重新导出同一份回执')
@@ -261,9 +261,9 @@ def run(pw,base):
     check('回执不匹配' in text(a),'签名正确但属于另一信封的回执不能混用')
     shot(a,'mismatch')
     tap(a,'close')
-    deny(a,altered(ack,usb,-1),'回执签名无效','损坏的回执无法改变发件状态')
+    deny(a,altered(ack,exchange,-1),'回执签名无效','损坏的回执无法改变发件状态')
     check(text(a,'#list').count('等待回执')==2,'两份发件在异常回执后仍等待核验')
-    renamed=usb/'随意改名.jyr'
+    renamed=exchange/'随意改名.jyr'
     renamed.write_bytes(ack.read_bytes())
     wire(a,renamed)
     check('已完成' in text(a) and f1.name in text(a),'甲机按回执内的完整摘要自动定位原信封，文件改名后仍正确核验')
@@ -304,10 +304,10 @@ def run(pw,base):
     restore_file(c,backup,ap)
     check('不能用备份覆盖' in text(c,'.form'),'已有身份不会被备份无声覆盖')
     c.context.close()
-    return more(pw,base,a,b,ap,bp,usb,adir,bdir,ca,cb,keya,ka,f1,f2,alt)
+    return more(pw,base,a,b,ap,bp,exchange,adir,bdir,ca,cb,keya,ka,f1,f2,alt)
 
 
-def more(pw,base,a,b,ap,bp,usb,adir,bdir,ca,cb,keya,ka,f1,f2,alt):
+def more(pw,base,a,b,ap,bp,exchange,adir,bdir,ca,cb,keya,ka,f1,f2,alt):
     d=device(pw,base/'其他')
     create(d,'其他收件人',secrets.token_hex(16),base/'其他',base/'其他')
     deny(d,f1,'收发身份不符','与交接无关的第三方身份不能接收')
@@ -315,7 +315,7 @@ def more(pw,base,a,b,ap,bp,usb,adir,bdir,ca,cb,keya,ka,f1,f2,alt):
     restore_file(d,keya,ap)
     check(d.locator('#list tr').count()==0 and '周晓晴' in text(d,'.profile'),'仅用身份备份恢复时不带入其他记录')
     verify_contact(d,cb)
-    ref=usb/'独立实现.jyr'
+    ref=exchange/'独立实现.jyr'
     ref.write_bytes(alt)
     deny(d,ref,'未找到原信封','仅恢复身份后缺少原信封时不接受孤立回执')
     wire(d,f1)
@@ -335,7 +335,7 @@ def more(pw,base,a,b,ap,bp,usb,adir,bdir,ca,cb,keya,ka,f1,f2,alt):
     b.check('#verified')
     tap(b,'trust')
     tap(b,'nav','all')
-    msg=usb/'独立实现.jyf'
+    msg=exchange/'独立实现.jyf'
     msg.write_bytes(packet_from_python(ca.read_bytes(),cb.read_bytes(),ka[1],b''))
     wire(b,msg)
     check(take(b,'get',bdir).read_bytes()==b'','重新核对联系人后可接收 Python 独立生成的空文件信封')
@@ -357,7 +357,7 @@ def more(pw,base,a,b,ap,bp,usb,adir,bdir,ca,cb,keya,ka,f1,f2,alt):
     unlock(second,new_pass)
     f=adir/'一页纪要.txt'
     f.write_text('书面交接材料',encoding='utf-8')
-    send(a,f,usb)
+    send(a,f,exchange)
     tap(second,'new')
     pick(second,'pickFile',f)
     tap(second,'seal')
@@ -370,7 +370,7 @@ def more(pw,base,a,b,ap,bp,usb,adir,bdir,ca,cb,keya,ka,f1,f2,alt):
         big=bdir/'上限.bin'
         big.write_bytes(secrets.token_bytes(MIB*32))
         start=perf_counter()
-        large=send(b,big,usb)
+        large=send(b,big,exchange)
         wire(a,large)
         full=take(a,'get',adir)
         check(sha(full.read_bytes())==sha(big.read_bytes()),'反向交接 32 MiB 原件并逐字节核对摘要')
@@ -394,8 +394,8 @@ if __name__=='__main__':
     parser.add_argument('--edge',action='store_true')
     parser.add_argument('--quick',action='store_true')
     args=parser.parse_args()
-    print('缄印工作台  离线收发验收',datetime.now().isoformat(timespec='seconds'))
-    print('同机两个独立浏览器进程和用户目录，本地文件夹模拟 U 盘交接。未使用两台实体机。')
+    print('缄印工作台  文件交接验收',datetime.now().isoformat(timespec='seconds'))
+    print('测试在同一台电脑上运行，两个浏览器进程使用独立用户目录，通过交换目录传递实际文件。')
     print('程序 SHA-256',sha(HTML.read_bytes()).hex())
     print('系统',platform.platform(),'Python',platform.python_version(),'Playwright',version('playwright'),'cryptography',version('cryptography'))
     print('浏览器组合','Chromium + Microsoft Edge' if args.edge else 'Chromium + Chromium')

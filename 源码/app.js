@@ -23,7 +23,6 @@ const paths={
     seal:'M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8.5 11.5 11 14l4.5-5',
     card:'M3 4h18v16H3zM8.5 8a2 2 0 1 0 .01 0M5 16q4-4 7 0M14 9h4M14 13h4',
     receipt:'M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2zM9 10h6M9 14h4',
-    usb:'M7 9h10v9q0 4-5 4t-5-4zM9 9V2h6v7M12 15h.01',
     key:'M15 3a6 6 0 1 1-2 11.65L8 20H3v-5l6.2-6.2A6 6 0 0 1 15 3M16 8h.1',
     folder:'M3 7V5q0-1 1-1h6l2 3h8q1 0 1 1v10q0 2-2 2H5q-2 0-2-2zM3 10h18',
     menu:'M4 6h16M4 12h16M4 18h16',
@@ -46,7 +45,7 @@ const avatar=n=>`<span class="avatar">${esc([...n][0])}</span>`
 const boxFile=(name,desc,icon='file')=>`<div class="fileline"><span class="fileicon">${ic(icon)}</span><div><strong>${esc(name)}</strong><small>${esc(desc)}</small></div></div>`
 const finger=(s,title='完整名片指纹')=>`<div class="finger"><small>${title}</small><code>${fmt(s)}</code></div>`
 const input=(id,title,placeholder='',password=false)=>`<label>${title}<input id="${id}" type="${password?'password':'text'}" maxlength="${password?256:24}" placeholder="${placeholder}" autocomplete="${password?'new-password':'off'}" spellcheck="false" required></label>`
-const brandSub='离线文件交接'
+const brandSub='安全文件交接'
 let accounts=[],view='all',direction='all',query='',pickerJob,authId='',fileToRestore,pendingCard,attachment,recipientId=''
 let busy=false,lastUse=now(),toastTimer,screen='new',currentPage=0
 const pages={all:'收发记录',inbox:'待我签收',waiting:'等待回执',done:'已完成',people:'联系人',refused:'拒收记录',settings:'备份与设置'}
@@ -149,8 +148,8 @@ function renderLogin(){
     const keyPick=restoreMode?`<div class="chooseBackup">${btn('pickBackup',fileToRestore?'更换备份':'选择备份文件','folder')}<small>${fileToRestore?esc(fileToRestore.name):'.jybox 工作区或 .jkey 身份备份'}</small></div>`:''
     main.innerHTML=`<div class="gate">
     <section class="brandpane"><div>${mark}</div><div class="headline"><h1>${brandSub}</h1>
-    <p>用 U 盘传递加密信封，<br>用收件人的签名回执确认交接。</p></div>
-    ${glyphArt()}<div class="local">${ic('lock')} 无需联网，私钥留在本机</div></section>
+    <p>为指定收件人加密文件，<br>凭签名回执核对每一次交接。</p></div>
+    ${glyphArt()}<div class="local">${ic('lock')} 私钥由你的口令加密保护</div></section>
     <section class="signin"><div class="signinTop"><span class="mobileMark">${mark}</span>${link('guide','使用指南','help')}</div>
     <div class="form"><h2>${heading}</h2><p>${desc}</p>
     <form id="loginForm">
@@ -233,7 +232,7 @@ function render(){
         view==='settings'?'':view==='refused'?btn('logReport','导出记录','down'):
         btn('import','导入信封或回执','up')+primary('new','新建信封','plus')
     main.innerHTML=`<div class="shell">
-    <aside id="rail"><div class="railTop">${mark}<span>离线工作台</span></div>
+    <aside id="rail"><div class="railTop">${mark}<span>工作台</span></div>
     <nav>
     ${navItem('all','detail')}${navItem('inbox','inbox',count('inbox'))}${navItem('waiting','clock',count('waiting'))}${navItem('done','done')}
     <hr>${navItem('people','users')}${navItem('refused','block')}
@@ -260,7 +259,7 @@ function render(){
 }
 function onboarding(){
     return `<section class="first"><div class="introText"><h2>先和对方交换公钥名片</h2>
-        <p>把自己的 .jpub 存到 U 盘，再导入对方的名片。<br>当面核对指纹后，就可以给对方发文件。</p>
+        <p>导出自己的 .jpub 名片发给对方，再导入对方的名片。<br>核对完整指纹后，就可以为对方密封文件。</p>
         <div class="actions">${primary('myCard','导出我的名片','down')}${btn('addContact','导入对方名片','card')}</div></div>${glyphArt()}</section>`
 }
 function empty(title,desc='',i='inbox',action=''){
@@ -319,11 +318,11 @@ function settingsPanel(){
     </div>`
 }
 function guide(){
-    modal('两台电脑离线交接',
+    modal('文件交接指南',
         `<div class="guide"><h3>1　各自建立身份</h3><p>两台电脑用 Edge 或 Chrome 打开同一份程序，各自在本机创建身份。用长口令保护 .jkey 备份，单独存放，别交给对方。</p>
-        <h3>2　首次交换名片</h3><p>双方从「联系人」导出自己的 .jpub，再各自导入对方的名片。当面对照完整指纹，全部一致再确认。</p>
-        <h3>3　发件人交出信封</h3><p>点「新建信封」，选联系人和原文件，密封后点「导出信封」。把下载的 .jyf 复制到 U 盘交给对方。工作区会保留原信封。</p>
-        <h3>4　收件人带回回执</h3><p>导入 .jyf，通过检查后保存原件。确认签收并把 .jyr 回执拷回 U 盘。签收只说明确认收到，打开附件前还要判断内容是否可信。</p>
+        <h3>2　首次交换名片</h3><p>双方从「联系人」导出自己的 .jpub，再各自导入对方的名片。请当面或通过已知的联系电话核对完整指纹，全部一致再确认。</p>
+        <h3>3　发件人密封文件</h3><p>点「新建信封」，选联系人和原文件，密封后点「导出信封」。用双方约定的方式发送 .jyf 文件。工作区会保留原信封。</p>
+        <h3>4　收件人签发回执</h3><p>导入 .jyf，通过检查后保存原件。确认签收后，导出 .jyr 回执并发回给发件人。签收只说明确认收到，打开附件前还要判断内容是否可信。</p>
         <h3>5　发件人核对</h3><p>直接导入 .jyr，系统会查找对应的原信封并验签。也可以打开指定发件记录，只核对那一份。</p>
         <h3>更换电脑与恢复</h3><p>在「备份与设置」里导出 .jybox。在新电脑上选「从备份恢复」，输入备份时的口令。旧 .jkey 只恢复身份，之后要重加联系人、导入原信封。无痕浏览不适合长期存放记录。</p>
         <h3>文件范围</h3><p>单文件最多 32 MiB，文件名最多 255 个 UTF-8 字节。程序不会自动上传、发送或打开原件。下载的明文由你自行保管。</p></div>`,primary('close','知道了'),'drawer')
@@ -338,9 +337,9 @@ function confirmContact(person){
     const names=session.book.contacts.filter(c=>c.label===person.name && c.id!==id)
     modal('核对联系人',
         boxFile(person.name,'对方提供的公钥名片','card')+
-        (names.length?smallNote('已有同名联系人，且指纹不同。请当面确认对方是否换过身份。新名片不会替换旧名片。','block','red'):'')+
+        (names.length?smallNote('已有同名联系人，且指纹不同。请通过可信渠道确认对方是否换过身份。新名片不会替换旧名片。','block','red'):'')+
         finger(id)+
-        `<p>让对方打开「联系人」页。逐组对照对方屏幕上的完整指纹，任何一组不一致都请取消。</p>
+        `<p>请对方打开「联系人」页，当面或通过已知的联系电话逐组核对完整指纹。任何一组不一致都请取消。</p>
         <label class="consent"><input type="checkbox" id="verified">我已通过可信渠道核对，全部字符一致</label>`,
         btn('close','取消')+primary('trust',old?'重新启用':'确认添加','ok'))
     $('[data-a="trust"]').disabled=true
@@ -362,7 +361,7 @@ function importWindow(){
 function composeWindow(){
     const people=session.book.contacts.filter(c=>!c.paused)
     if(!people.length){
-        modal('还没有可用的收件人',`<p>请先用 U 盘交换公钥名片，核对指纹后再选择收件人。</p>`,btn('myCard','导出我的名片','down')+primary('addContact','添加联系人','card'))
+        modal('还没有可用的收件人',`<p>请先交换公钥名片，核对完整指纹后再选择收件人。</p>`,btn('myCard','导出我的名片','down')+primary('addContact','添加联系人','card'))
         return
     }
     if(!people.some(c=>c.id===recipientId))recipientId=people.length===1?people[0].id:''
@@ -372,7 +371,7 @@ function composeWindow(){
     modal('新建信封',
         `<label>收件人<select id="recipient"><option value="" disabled ${recipientId?'':'selected'}>选择已核对的联系人</option>${people.map(c=>`<option value="${c.id}" ${c.id===recipientId?'selected':''}>${esc(c.label)}　${brief(c.id)}</option>`).join('')}</select></label>
         ${target?`<details><summary>查看收件人完整指纹</summary>${finger(target.id)}</details>`:''}
-        ${selected}${smallNote('密封后仅指定收件人能解封。请自行保留原件，下一步将导出信封到 U 盘。','lock')}`,
+        ${selected}${smallNote('请保留原件。密封后，导出 .jyf 信封发给指定收件人。','lock')}`,
         btn('close','取消')+primary('seal','密封并签名','lock'))
     $('#recipient').onchange=e=>{recipientId=e.target.value;composeWindow()}
     $('[data-a="seal"]').disabled=!attachment||!recipientId
@@ -383,7 +382,7 @@ function detail(hash,message=''){
     const e=rowFor(hash)
     const c=cardFor(e.peer)
     const received=e.flow==='in',finished=!!e.ack
-    const notice=message || (finished?(received?'本机已签发回执，请把 .jyr 带回给发件人。':'对方签名和回执均与这份信封匹配。'):
+    const notice=message || (finished?(received?'已签发回执。请导出 .jyr 文件并发回给发件人。':'对方签名和回执均与这份信封匹配。'):
         received?'请确认文件信息，保存原件后再决定是否签收。':'把 .jyf 交给对方，收到 .jyr 后再导入核对。')
     let actions
     if(e.purged)actions=primary('chooseWire','重新导入原信封','up')
@@ -396,7 +395,7 @@ function detail(hash,message=''){
     ]
     modal('交接详情',
         `<div class="detailHead">${boxFile(e.name,size(e.size))}${statusTag(e)}</div>
-        ${smallNote(e.purged?'本机仅保留记录。重新导入同一份信封即可恢复副本。':esc(notice),e.purged?'help':received||finished?'seal':'usb',e.purged?'amber':received||finished?'green':'blue')}
+        ${smallNote(e.purged?'本机仅保留记录。重新导入同一份信封即可恢复副本。':esc(notice),e.purged?'help':received||finished?'seal':'mail',e.purged?'amber':received||finished?'green':'blue')}
         <dl><dt>${received?'发件人':'收件人'}</dt><dd>${esc(c.label)}　<code>${brief(c.id)}</code></dd>
         <dt>本机身份</dt><dd>${esc(session.actor.name)}</dd>
         <dt>信封文件</dt><dd>${packetFile(e)}</dd>
@@ -428,7 +427,7 @@ function downloadText(name,text){
 function exportEntry(e){
     const c=cardFor(e.peer)
     downloadText('交接记录-'+brief(e.id)+'.txt',[
-        '缄印　离线交接记录','本机摘要，不代替签名信封或回执。','',
+        '缄印　文件交接记录','本机摘要，不代替签名信封或回执。','',
         '本机身份　'+session.actor.name,'本机指纹　'+session.record.id,
         '对方姓名　'+c.label,'对方指纹　'+e.peer,
         '方向　'+(e.flow==='in'?'收件':'发件'),'文件　'+e.name,'原件 SHA-256　'+(e.plainHash||'未保留'),
@@ -461,7 +460,7 @@ async function execute(fn){
         if(e.code==='stale')await lock(e.message)
         else if(e instanceof Rejected)issue(e.message)
         else if(e.name==='QuotaExceededError')issue('本机存储空间不足。请先保存备份并释放空间。')
-        else if(e.name==='NotReadableError'||e.name==='NotFoundError')issue('无法读取文件。请检查 U 盘连接，重新选择文件。')
+        else if(e.name==='NotReadableError'||e.name==='NotFoundError')issue('无法读取文件。请确认文件已保存且可以访问，再重新选择。')
         else issue('操作未完成。请检查文件是否完整、本机空间是否充足，并允许浏览器使用本地存储。')
     } finally {
         clearTimeout(waiting)
@@ -560,7 +559,7 @@ async function handle(a,v){
         case 'seal':{
             const row=await compose(recipientId,attachment)
             navigate('all')
-            return detail(row.hash,'已保存在本机。请导出信封，再把下载的 .jyf 复制到 U 盘。')
+            return detail(row.hash,'信封已保存。请点击「导出信封」，将 .jyf 文件发给收件人。')
         }
         case 'detail':return detail(v)
         case 'export':return save(packetFile(e),await loadMail(v))
@@ -574,7 +573,7 @@ async function handle(a,v){
         case 'acceptYes':
             await issueReceipt(v)
             render()
-            return detail(v,'签收已记录。请导出签收回执，把 .jyr 文件带回发件人电脑。')
+            return detail(v,'签收已记录。请点击「导出签收回执」，将 .jyr 文件发回给发件人。')
         case 'getAck':return save(ackFile(e),from64(e.ack))
         case 'match':return choose(a,'.jyr',v)
         case 'reaudit':
